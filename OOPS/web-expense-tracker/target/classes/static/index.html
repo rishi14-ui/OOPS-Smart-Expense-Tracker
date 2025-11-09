@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Expense Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    h1 { margin-bottom: 8px; }
+    form, .panel { border: 1px solid #ddd; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+    label { display: block; margin-top: 8px; }
+    input[type="text"], input[type="date"], input[type="number"] { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 8px 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+    .actions { display: flex; gap: 8px; }
+  </style>
+  <script>
+    async function fetchExpenses() {
+      const res = await fetch('/api/expenses');
+      const data = await res.json();
+      const tbody = document.querySelector('#expenses-body');
+      tbody.innerHTML = '';
+      data.forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${e.date}</td><td>${e.description}</td><td>${e.amount.toFixed(2)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function fetchTotal() {
+      const res = await fetch('/api/expenses/total');
+      const data = await res.json();
+      document.getElementById('total').textContent = data.total.toFixed(2);
+    }
+
+    async function addExpense(ev) {
+      ev.preventDefault();
+      const date = document.getElementById('date').value;
+      const description = document.getElementById('description').value;
+      const amount = parseFloat(document.getElementById('amount').value);
+      if (!date || !description || isNaN(amount)) { alert('Fill all fields with valid values.'); return; }
+      await fetch('/api/expenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, description, amount }) });
+      document.getElementById('expense-form').reset();
+      await fetchExpenses();
+      await fetchTotal();
+    }
+
+    async function saveExpenses() {
+      await fetch('/api/expenses/save', { method: 'POST' });
+      alert('Saved to expenses.txt');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('expense-form').addEventListener('submit', addExpense);
+      document.getElementById('save-btn').addEventListener('click', saveExpenses);
+      await fetchExpenses();
+      await fetchTotal();
+    });
+  </script>
+  </head>
+<body>
+  <h1>Smart Expense Tracker</h1>
+
+  <form id="expense-form">
+    <h3>Add Expense</h3>
+    <label>Date
+      <input type="date" id="date" />
+    </label>
+    <label>Description
+      <input type="text" id="description" placeholder="e.g., Groceries" />
+    </label>
+    <label>Amount
+      <input type="number" id="amount" step="0.01" />
+    </label>
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="panel">
+    <div class="actions">
+      <button id="save-btn">Save to File</button>
+    </div>
+    <h3>Expenses</h3>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Description</th><th>Amount</th></tr>
+      </thead>
+      <tbody id="expenses-body"></tbody>
+    </table>
+    <h3>Total: <span id="total">0.00</span></h3>
+  </div>
+
+  <p style="color:#666">Data file: expenses.txt (app working directory)</p>
+</body>
+</html>
+
+
